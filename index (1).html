@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choraklik Hisobot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;700&family=Onest:wght@400;500;600&display=swap">
+<style>
+html{color-scheme:light dark}
+body{margin:0}
+/* Layout: one column of numbered setup steps (language, class, subject, assessment, questions, scores), a report block below, and a sticky bottom bar holding the report button. */
+:root{
+  --bg:#EDF0F6; --card:#FFFFFF; --field:#F6F8FC; --ink:#142033; --muted:#566277; --line:#D5DBE7;
+  --accent:#2845C4; --accent-fg:#FFFFFF; --accent-soft:#E2E8FB;
+  --g5:#1B8A6B; --g4:#3F7FD6; --g3:#D99A1E; --g2:#D2493F;
+  --g5s:#DAF2E8; --g4s:#DFEAFA; --g3s:#FAEECF; --g2s:#F9DEDB;
+  --g5t:#10654C; --g4t:#1D55B0; --g3t:#7F5200; --g2t:#A02D25;
+  --head:'Geologica',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --body:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1424; --card:#151E32; --field:#101829; --ink:#E7ECF7; --muted:#9BA7BD; --line:#27334C;
+    --accent:#8AA2FF; --accent-fg:#0D1424; --accent-soft:#1E2A4F;
+    --g5:#3FC79F; --g4:#6CA6F0; --g3:#E7B34D; --g2:#F0746B;
+    --g5s:#153A30; --g4s:#1A2F4E; --g3s:#3A3016; --g2s:#44211F;
+    --g5t:#74E0BC; --g4t:#9CC5F7; --g3t:#F3C873; --g2t:#F7A39C;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1424; --card:#151E32; --field:#101829; --ink:#E7ECF7; --muted:#9BA7BD; --line:#27334C;
+  --accent:#8AA2FF; --accent-fg:#0D1424; --accent-soft:#1E2A4F;
+  --g5:#3FC79F; --g4:#6CA6F0; --g3:#E7B34D; --g2:#F0746B;
+  --g5s:#153A30; --g4s:#1A2F4E; --g3s:#3A3016; --g2s:#44211F;
+  --g5t:#74E0BC; --g4t:#9CC5F7; --g3t:#F3C873; --g2t:#F7A39C;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font:15px/1.45 var(--body);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:6px 0;
+}
+button,input,textarea{font:inherit;color:inherit}
+.app{max-width:760px;margin:0 auto}
+.top{display:flex;gap:12px;align-items:center;padding:14px 0 16px}
+.top svg{flex:none;width:40px;height:40px}
+h1{font:700 21px/1.15 var(--head);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.top p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.step{border-top:1px solid var(--line);padding:18px 0 20px}
+.sh{display:flex;align-items:center;gap:10px;font:500 16px/1.2 var(--head);margin:0 0 12px}
+.sh .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);font:700 13px var(--head)}
+.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.hint{color:var(--muted);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chip.num{min-width:48px;padding:0 10px;font-variant-numeric:tabular-nums}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lang,.kind{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.lang b,.kind b{font:700 16px var(--head)}
+.lang span,.kind span{font-size:12px;color:var(--muted)}
+.lang[aria-pressed="true"],.kind[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.lang[aria-pressed="true"] *,.kind[aria-pressed="true"] *{color:var(--accent-fg)}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grade{height:54px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font:700 22px var(--head)}
+.grade[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.field{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);min-width:0}
+.field:focus,.sc:focus,.chip:focus-visible,.btn:focus-visible,.grade:focus-visible,.lang:focus-visible,.kind:focus-visible,.razb input:focus,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.field.sm{width:84px}
+.field.grow{flex:1;min-width:140px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.razb{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.razb label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.razb input{width:48px;height:40px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--field);font-variant-numeric:tabular-nums}
+.sumline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.sumline .ok{color:var(--g5t);font-weight:600}
+.sumline .bad{color:var(--g2t);font-weight:600}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.small{min-height:36px;padding:0 12px;font-size:13px}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--muted)}
+details{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+summary{padding:12px 14px;cursor:pointer;font-weight:600}
+.dbody{padding:0 14px 14px;display:grid;gap:10px}
+.dbody label{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+.dbody .field{width:100%;color:var(--ink)}
+.thr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+textarea.field{height:110px;padding:10px 12px;width:100%;resize:vertical}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+thead th{font-size:12px;color:var(--muted);font-weight:600;background:var(--card)}
+thead tr.maxrow th{color:var(--ink);font-weight:700}
+.name{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;min-width:156px;max-width:156px;padding-left:8px;border-right:1px solid var(--line)}
+.name .idx{display:inline-block;width:20px;color:var(--muted);font-size:12px}
+.nmi{width:104px;height:34px;border:1px solid transparent;border-radius:8px;background:transparent;padding:0 6px}
+.nmi:focus{outline:2px solid var(--accent);background:var(--field)}
+.x{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;font-size:18px;line-height:1}
+.sc{width:42px;height:38px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.tot,.pct{min-width:44px;font-weight:600}
+.gr{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;font:700 14px var(--head);padding:0 4px}
+.gr.g5{background:var(--g5s);color:var(--g5t)}.gr.g4{background:var(--g4s);color:var(--g4t)}
+.gr.g3{background:var(--g3s);color:var(--g3t)}.gr.g2{background:var(--g2s);color:var(--g2t)}
+.gr.none{color:var(--muted)}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--muted);margin-top:12px}
+.report{border-top:1px solid var(--line);padding:20px 0 24px}
+.report h2{font:700 20px var(--head);margin:0 0 4px}
+.report .sub{margin:0 0 14px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font:700 24px/1.1 var(--head);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+figure{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+figcaption{font:500 14px var(--head);margin-bottom:8px}
+canvas{display:block;width:100%;height:230px}
+.report h3{font:500 16px var(--head);margin:18px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cta{position:sticky;bottom:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom, 0px))}
+.cta .txt{min-width:0;font-size:13px;color:var(--muted)}
+.cta .txt b{display:block;color:var(--ink);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cta .btn{flex:none;min-height:48px;padding:0 20px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom, 0px));z-index:20;max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;display:flex;gap:12px;align-items:center;font-size:14px}
+.toast button{background:transparent;border:0;color:var(--accent);font-weight:700;cursor:pointer;filter:brightness(1.3)}
+.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,100%{background:transparent}30%{background:var(--accent-soft)}}
+@media (prefers-reduced-motion: reduce){.flash{animation:none}}
+@media (min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}canvas{height:260px}}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--accent)"/><rect x="9" y="22" width="5" height="9" rx="1.5" fill="var(--accent-fg)"/><rect x="17.5" y="15" width="5" height="16" rx="1.5" fill="var(--accent-fg)"/><rect x="26" y="9" width="5" height="22" rx="1.5" fill="var(--accent-fg)"/></svg>
+    <div><h1 id="appName"></h1><p id="appTag"></p></div>
+  </header>
+  <section class="step" id="stImp"></section>
+  <section class="step" id="stLang"></section>
+  <section class="step" id="stGrade"></section>
+  <section class="step" id="stSubj"></section>
+  <section class="step" id="stKind"></section>
+  <section class="step" id="stCfg"></section>
+  <section class="step" id="stStud"></section>
+  <section class="report" id="report" hidden></section>
+  <div class="cta" id="cta"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Texts ---------- */
+const T={
+uz:{
+  langName:"O'zbek tili", kinds:{unit:{s:"BSB",full:"Bo'lim bo'yicha summativ baholash"},quarter:{s:"CHSB",full:"Chorak bo'yicha summativ baholash"}},
+  app:"Choraklik hisobot", tag:"BSB va CHSB natijalarini hisoblang, diagramma va Excel hisobot oling",
+  sLang:"Ta'lim tili", sGrade:"Sinf", letter:"Sinf harfini tanlang", sSubj:"Fan", subjHint:"Avval sinfni tanlang.",
+  other:"Boshqa fan", otherPh:"Fan nomi", sKind:"Baholash turi", unitNo:"Bo'lim raqami", quarterNo:"Chorak raqami", quarterN:"{n}-chorak",
+  sCfg:"Savollar va ballar", qCount:"Savollar soni", totalScore:"Umumiy ball", razb:"Ballar taqsimoti (razbalovka)",
+  razbOk:"Yig'indi {sum} / {total}", razbBad:"Yig'indi {sum}, umumiy ball {total}. Hisobot {sum} ball bo'yicha chiqadi.", auto:"Avto taqsimlash",
+  info:"Maktab, o'qituvchi, sana va baho me'yori", school:"Maktab", teacher:"O'qituvchi F.I.Sh.", date:"Sana",
+  thr:"Baho me'yori (foiz, kamida)", g5:"5 baho", g4:"4 baho", g3:"3 baho",
+  sStud:"O'quvchilar va ballar", selectFirst:"Sinf va fanni tanlang, keyin o'quvchilar ro'yxati chiqadi.",
+  addPh:"Ism familiya va ball: Asatov Marat 22", add:"Qo'shish", paste:"Ro'yxatni joylash", pastePh:"Har qatorga bitta o'quvchi. Masalan:\nAsatov Marat 22\nKarimova Madina 18", pasteBtn:"Ro'yxatni qo'shish",
+  sample:"Namuna ro'yxat", clearScores:"Ballarni tozalash", clearRoster:"Ro'yxatni o'chirish",
+  emptyStud:"O'quvchilar hali qo'shilmagan. Ro'yxatni joylang, bittalab qo'shing yoki namuna ro'yxatni yuklang.",
+  absentNote:"Jami ustuniga ball yozsangiz, u savollar bo'yicha o'zi taqsimlanadi. Savol ballarini qo'lda ham o'zgartirsa bo'ladi. Bo'sh qoldirilgan o'quvchi qatnashmagan hisoblanadi.",
+  colStudent:"O'quvchi", colMax:"Maks. ball", colTotal:"Jami", colPct:"%", colGrade:"Baho", del:"O'chirish", undo:"Qaytarish",
+  deleted:"O'chirildi", sampleAdded:"Namuna ma'lumot qo'shildi. Ballarni o'zgartiring yoki tozalang.",
+  cta:"Hisobot qilish", ctaIdle:"Sinf va fanni tanlang",
+  reportTitle:"Hisobot", attended:"Qatnashdi", avgScore:"O'rtacha ball", quality:"Sifat (5 va 4)", success:"O'zlashtirish",
+  chartGrades:"Baholar taqsimoti", chartQ:"Savollar bo'yicha bajarilish, %", gradeWord:"baho", resultsTitle:"Natijalar", absent:"Qatnashmadi",
+  excel:"Excel yuklab olish", copy:"Jadvalni nusxalash", copied:"Jadval nusxalandi. Excel yoki Google Sheets'ga joylang.",
+  copyFail:"Nusxalab bo'lmadi.", excelNA:"Bu ko'rinishda faylni saqlab bo'lmaydi. Jadvalni nusxalab Excelga joylang.", excelFail:"Excel faylni yaratib bo'lmadi. Internetni tekshiring.",
+  excelDone:"Excel fayl saqlandi.", needGrade:"Sinfni tanlang.", needSubj:"Fanni tanlang.", needScores:"Kamida bitta o'quvchining ballini kiriting.",
+  chartAria:"Diagramma",
+  xSheet1:"Hisobot", xSheet2:"Razbalovka", xSchool:"Maktab", xClass:"Sinf", xSubject:"Fan", xKind:"Baholash", xTeacher:"O'qituvchi", xDate:"Sana",
+  xQCount:"Savollar soni", xTotal:"Umumiy ball", xQn:"{n}-savol", xMaxRow:"Maksimal ball", xAvg:"O'rtacha ball", xMastery:"Bajarilish, %",
+  xSummary:"Xulosa", xAttended:"Qatnashdi", xGradeN:"{n} baho", xQuality:"Sifat (5+4), %", xSuccess:"O'zlashtirish (5+4+3), %", xAvgScore:"O'rtacha ball",
+  xThr:"Baho me'yori, %", xAbsent:"q/b", xShare:"Ulushi, %", xGoal:"O'quv maqsadi / mavzu", xNo:"№", xMax:"Maks. ball", xSum:"Jami", xClassWord:"sinf", xTask:"{n}-topshiriq", xJami:"Jami", xFoiz:"Foiz", xBaho:"Baho", xOverall:"Obshiy foiz:", imp:"E-maktab jurnalidan yuklash", impHint:"E-maktabdan yuklab olingan jurnal faylini (.xls, .xlsx yoki .csv) tanlang. Sinf, fan, o'quvchilar va BSB/CHSB ballari o'zi tushadi.", impBtn:"Jurnal faylini tanlash", impPick:"Qaysi baholashni yuklaymiz?", impBall:"ball", impNone:"Faylda BSB/CHSB (СОР/СОЧ) ustuni topilmadi. Faqat o'quvchilar ro'yxati yuklandi.", impNoStud:"Faylda o'quvchilar topilmadi.", impDone:"{n} ta o'quvchi yuklandi.", impFail:"Faylni o'qib bo'lmadi.", impNoLib:"Fayl o'qish kutubxonasi yuklanmadi. Internetni tekshiring.", impNoClass:"Sinf aniqlanmadi. Avval sinfni tanlang, keyin faylni qayta yuklang.", xlNoChart:"Excel saqlandi, lekin diagramma qo'shilmadi.", needTeacher:"O'qituvchi F.I.Sh. ni kiriting."
+},
+ru:{
+  langName:"Русский язык", kinds:{unit:{s:"СОР",full:"Суммативное оценивание за раздел"},quarter:{s:"СОЧ",full:"Суммативное оценивание за четверть"}},
+  app:"Четвертной отчёт", tag:"Считайте результаты СОР и СОЧ, получайте диаграммы и отчёт в Excel",
+  sLang:"Язык обучения", sGrade:"Класс", letter:"Выберите букву класса", sSubj:"Предмет", subjHint:"Сначала выберите класс.",
+  other:"Другой предмет", otherPh:"Название предмета", sKind:"Вид оценивания", unitNo:"Номер раздела", quarterNo:"Номер четверти", quarterN:"{n} четверть",
+  sCfg:"Задания и баллы", qCount:"Количество заданий", totalScore:"Максимальный балл", razb:"Распределение баллов (разбалловка)",
+  razbOk:"Сумма {sum} / {total}", razbBad:"Сумма {sum}, максимум {total}. Отчёт будет считаться из {sum} баллов.", auto:"Распределить автоматически",
+  info:"Школа, учитель, дата и нормы оценок", school:"Школа", teacher:"ФИО учителя", date:"Дата",
+  thr:"Нормы оценок (процент, не менее)", g5:"Оценка 5", g4:"Оценка 4", g3:"Оценка 3",
+  sStud:"Ученики и баллы", selectFirst:"Выберите класс и предмет, затем появится список учеников.",
+  addPh:"Фамилия Имя и балл: Асатов Марат 22", add:"Добавить", paste:"Вставить список", pastePh:"Каждый ученик с новой строки. Например:\nАсатов Марат 22\nКаримова Мадина 18", pasteBtn:"Добавить список",
+  sample:"Пример списка", clearScores:"Очистить баллы", clearRoster:"Удалить список",
+  emptyStud:"Учеников пока нет. Вставьте список, добавьте по одному или загрузите пример.",
+  absentNote:"Если ввести балл в столбец «Итого», он сам распределится по заданиям. Баллы заданий можно менять вручную. Пустая строка означает, что ученик не писал.",
+  colStudent:"Ученик", colMax:"Макс. балл", colTotal:"Итого", colPct:"%", colGrade:"Оценка", del:"Удалить", undo:"Вернуть",
+  deleted:"Удалено", sampleAdded:"Добавлены примерные данные. Измените баллы или очистите их.",
+  cta:"Сформировать отчёт", ctaIdle:"Выберите класс и предмет",
+  reportTitle:"Отчёт", attended:"Писали", avgScore:"Средний балл", quality:"Качество (5 и 4)", success:"Успеваемость",
+  chartGrades:"Распределение оценок", chartQ:"Выполнение по заданиям, %", gradeWord:"оценка", resultsTitle:"Результаты", absent:"Не писал(а)",
+  excel:"Скачать Excel", copy:"Скопировать таблицу", copied:"Таблица скопирована. Вставьте её в Excel или Google Таблицы.",
+  copyFail:"Не удалось скопировать.", excelNA:"В этом окне нельзя сохранить файл. Скопируйте таблицу и вставьте в Excel.", excelFail:"Не удалось создать файл Excel. Проверьте интернет.",
+  excelDone:"Файл Excel сохранён.", needGrade:"Выберите класс.", needSubj:"Выберите предмет.", needScores:"Введите баллы хотя бы одного ученика.",
+  chartAria:"Диаграмма",
+  xSheet1:"Отчёт", xSheet2:"Разбалловка", xSchool:"Школа", xClass:"Класс", xSubject:"Предмет", xKind:"Оценивание", xTeacher:"Учитель", xDate:"Дата",
+  xQCount:"Количество заданий", xTotal:"Максимальный балл", xQn:"Задание {n}", xMaxRow:"Максимальный балл", xAvg:"Средний балл", xMastery:"Выполнение, %",
+  xSummary:"Итоги", xAttended:"Писали", xGradeN:"Оценка {n}", xQuality:"Качество (5+4), %", xSuccess:"Успеваемость (5+4+3), %", xAvgScore:"Средний балл",
+  xThr:"Нормы оценок, %", xAbsent:"н/я", xShare:"Доля, %", xGoal:"Цель обучения / тема", xNo:"№", xMax:"Макс. балл", xSum:"Итого", xClassWord:"класс", xTask:"Задание {n}", xJami:"Итого", xFoiz:"Процент", xBaho:"Оценка", xOverall:"Общий процент:", imp:"Загрузка из журнала э-мактаб", impHint:"Выберите файл журнала из э-мактаб (.xls, .xlsx или .csv). Класс, предмет, ученики и баллы СОР/СОЧ подставятся сами.", impBtn:"Выбрать файл журнала", impPick:"Какое оценивание загрузить?", impBall:"баллов", impNone:"В файле нет столбцов СОР/СОЧ. Загружен только список учеников.", impNoStud:"В файле не найдены ученики.", impDone:"Загружено учеников: {n}.", impFail:"Не удалось прочитать файл.", impNoLib:"Библиотека чтения файлов не загрузилась. Проверьте интернет.", impNoClass:"Класс не определён. Сначала выберите класс, затем загрузите файл снова.", xlNoChart:"Файл сохранён, но диаграмму добавить не удалось.", needTeacher:"Введите ФИО учителя."
+}};
+
+/* ---------- Subjects (id, names, grades) ---------- */
+const SUBJ=[
+ ["native","Ona tili","Русский язык",4,11],["read4","O'qish savodxonligi","Литературное чтение",4,4],["lit","Adabiyot","Литература",5,11],
+ ["second","Rus tili","Узбекский язык",4,11],["eng","Ingliz tili","Английский язык",4,11],
+ ["math","Matematika","Математика",4,6],["algebra","Algebra","Алгебра",7,11],["geom","Geometriya","Геометрия",7,11],
+ ["inf","Informatika","Информатика",4,11],["nat4","Tabiatshunoslik","Природоведение",4,4],["nat5","Tabiiy fan","Естествознание",5,5],
+ ["bio","Biologiya","Биология",6,11],["phys","Fizika","Физика",7,11],["chem","Kimyo","Химия",7,11],["geo","Geografiya","География",6,11],
+ ["astro","Astronomiya","Астрономия",11,11],["hist","Tarix","История",4,11],["whist","Jahon tarixi","Всемирная история",4,11],["uzhist","O'zbekiston tarixi","История Узбекистана",4,11],
+ ["law","Huquq","Право",9,11],["econ","Iqtisodiyot","Экономика",10,11],["upb","Tarbiya","Воспитание",4,11],
+ ["tech","Texnologiya","Технология",4,9],["draw","Chizmachilik","Черчение",8,9],["art","Tasviriy san'at","Изобразительное искусство",4,7],
+ ["music","Musiqa","Музыка",4,7],["pe","Jismoniy tarbiya","Физическая культура",4,11],["mil","Chaqiruvga qadar boshlang'ich tayyorgarlik","Начальная военная подготовка",10,11]
+].map(a=>({id:a[0],uz:a[1],ru:a[2],from:a[3],to:a[4]}));
+
+/* ---------- State ---------- */
+const LS="choraklik.v1";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const distribute=(total,n)=>{const base=Math.floor(total/n),rem=total-base*n,a=Array(n).fill(base);for(let i=n-rem;i<n;i++)a[i]+=1;return a;};
+const DEF={lang:"uz",grade:null,letter:"",subj:null,custom:"",kind:"unit",num:1,q:10,total:25,maxes:null,school:"",teacher:"",date:today(),thr:{t5:86,t4:71,t3:55},rosters:{},assess:{}};
+let S;
+try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(LS)||"null")||{});}catch(e){S=Object.assign({},DEF);}
+S.thr=Object.assign({},DEF.thr,S.thr||{});
+if(S.lang!=="uz"&&S.lang!=="ru")S.lang="uz";
+if(!S.rosters||typeof S.rosters!=="object")S.rosters={};
+if(!S.assess||typeof S.assess!=="object")S.assess={};
+if(!Array.isArray(S.maxes)||S.maxes.length!==S.q)S.maxes=distribute(S.total,S.q);
+let reportOn=false,undoSnap=null,toastTimer=null;
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}};
+const t=(k,v)=>{let s=(T[S.lang][k]!=null?T[S.lang][k]:k);if(v)Object.keys(v).forEach(x=>{s=s.split("{"+x+"}").join(v[x]);});return s;};
+const kindS=()=>T[S.lang].kinds[S.kind].s;
+const kindFull=()=>T[S.lang].kinds[S.kind].full;
+const numLabel=()=>S.kind==="unit"?String(S.num):t("quarterN",{n:S.num});
+const classLabel=()=>S.grade?(S.grade+(S.letter.trim()?" "+S.letter.trim().toUpperCase():"")):"";
+const subjName=()=>{if(S.subj==="custom")return S.custom.trim();const s=SUBJ.find(x=>x.id===S.subj);return s?s[S.lang]:"";};
+const hasSubj=()=>S.subj==="custom"?!!S.custom.trim():!!S.subj;
+const cKey=()=>S.grade?S.lang+"|"+S.grade+"|"+S.letter.trim().toUpperCase():null;
+const aKey=()=>{const c=cKey();if(!c||!hasSubj())return null;return c+"|"+(S.subj==="custom"?"c:"+S.custom.trim().toLowerCase():S.subj)+"|"+S.kind+S.num;};
+const roster=()=>{const k=cKey();return k?(S.rosters[k]||(S.rosters[k]=[])):[];};
+const curA=()=>{const k=aKey();return k?S.assess[k]:null;};
+const ensureA=()=>{const k=aKey();if(!k)return null;if(!S.assess[k])S.assess[k]={q:S.q,total:S.total,maxes:S.maxes.slice(),scores:{}};return S.assess[k];};
+const syncA=()=>{const a=curA();if(a){a.q=S.q;a.total=S.total;a.maxes=S.maxes.slice();}};
+const loadA=()=>{const a=curA();if(a){S.q=a.q;S.total=a.total;S.maxes=a.maxes.slice();}};
+const scoresOf=()=>{const a=curA();return a?a.scores:{};};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const r2=x=>Math.round(x*100)/100;
+const fmt=(n,d)=>{d=d==null?1:d;const p=Math.pow(10,d);const s=String(Math.round(n*p)/p);return S.lang==="ru"?s.replace(".",","):s;};
+const dateText=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");return m?m[3]+"."+m[2]+"."+m[1]:"";};
+const splitTotal=total=>{
+  const mx=S.maxes,ms=sum(mx);if(ms<=0)return mx.map(()=>0);
+  const tot=Math.max(0,Math.min(Math.round(total),Math.floor(ms)));
+  const ex=mx.map(m=>m*tot/ms),res=ex.map((x,j)=>Math.min(Math.floor(x),Math.floor(mx[j])));
+  let rem=tot-sum(res),guard=0;
+  while(rem>0&&guard++<500){
+    let bi=-1,bf=-1;
+    res.forEach((v,j)=>{if(v<Math.floor(mx[j])){const f=ex[j]-v;if(f>=bf){bf=f;bi=j;}}});
+    if(bi<0)break;res[bi]++;rem--;
+  }
+  return res;
+};
+const gradeOf=p=>{const h=S.thr;return p>=h.t5?5:p>=h.t4?4:p>=h.t3?3:2;};
+const parseScore=(v,max)=>{const s=String(v==null?"":v).replace(",",".").trim();if(s==="")return null;const n=parseFloat(s);if(!isFinite(n)||n<0)return 0;return Math.min(n,max);};
+
+/* ---------- Report numbers ---------- */
+function computeReport(){
+  const sc=scoresOf(),maxes=S.maxes,maxSum=sum(maxes);
+  const rows=roster().map((st,i)=>{
+    const raw=sc[st.id]||[];
+    const attended=raw.some(v=>String(v==null?"":v).trim()!=="");
+    const vals=maxes.map((m,j)=>{const p=parseScore(raw[j],m);return attended?(p==null?0:p):null;});
+    const total=attended?r2(sum(vals)):null;
+    const pct=attended&&maxSum>0?total/maxSum*100:null;
+    return {st:st,i:i,attended:attended,vals:vals,total:total,pct:pct,grade:pct==null?null:gradeOf(pct)};
+  });
+  const att=rows.filter(r=>r.attended),n=att.length;
+  const counts={5:0,4:0,3:0,2:0};att.forEach(r=>{counts[r.grade]++;});
+  const perQ=maxes.map((m,j)=>{const avg=n?sum(att.map(r=>r.vals[j]))/n:0;return {avg:avg,pct:m>0?avg/m*100:0};});
+  const avgScore=n?sum(att.map(r=>r.total))/n:0;
+  return {rows:rows,att:att,counts:counts,perQ:perQ,maxSum:maxSum,stats:{n:n,all:rows.length,avgScore:avgScore,quality:n?(counts[5]+counts[4])/n*100:0,success:n?(counts[5]+counts[4]+counts[3])/n*100:0}};
+}
+
+/* ---------- Charts ---------- */
+const LIGHT={ink:"#142033",muted:"#566277",grid:"#D5DBE7",g5:"#1B8A6B",g4:"#3F7FD6",g3:"#D99A1E",g2:"#D2493F",bg:"#FFFFFF"};
+const cssPal=()=>{const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();return {ink:g("--ink"),muted:g("--muted"),grid:g("--line"),g5:g("--g5"),g4:g("--g4"),g3:g("--g3"),g2:g("--g2")};};
+function roundTop(c,x,y,w,h,r){if(h<=0)return;r=Math.min(r,h);c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h);c.closePath();c.fill();}
+function drawBars(c,w,h,o){
+  const p=o.pal,fs=o.fs||12,padL=o.yw||32,padR=8,padT=20,padB=o.sub?44:28,cw=w-padL-padR,ch=h-padT-padB;
+  c.clearRect(0,0,w,h);
+  if(o.bg){c.fillStyle=o.bg;c.fillRect(0,0,w,h);}
+  const face="Onest, system-ui, sans-serif";
+  c.font=fs+"px "+face;c.textBaseline="middle";
+  for(let v=0;v<=o.yMax+1e-9;v+=o.yStep){
+    const y=Math.round(padT+ch-(v/o.yMax)*ch)+.5;
+    c.strokeStyle=p.grid;c.lineWidth=1;c.beginPath();c.moveTo(padL,y);c.lineTo(w-padR,y);c.stroke();
+    c.fillStyle=p.muted;c.textAlign="right";c.fillText(o.yFmt?o.yFmt(v):String(v),padL-6,y);
+  }
+  const n=o.bars.length,gap=cw/n,bw=Math.min(gap*.64,58);
+  o.bars.forEach((b,i)=>{
+    const x=padL+gap*i+(gap-bw)/2,bh=(b.value/o.yMax)*ch,y=padT+ch-bh;
+    c.fillStyle=b.color;roundTop(c,x,y,bw,bh,Math.min(5,bw/3));
+    c.font="600 "+fs+"px "+face;c.fillStyle=p.ink;c.textAlign="center";c.textBaseline="bottom";c.fillText(b.text,x+bw/2,y-3);
+    c.textBaseline="middle";c.font=fs+"px "+face;c.fillText(b.label,x+bw/2,padT+ch+14);
+    if(b.sub){c.fillStyle=p.muted;c.font=(fs-1)+"px "+face;c.fillText(b.sub,x+bw/2,padT+ch+31);}
+  });
+}
+function gradeBars(R,p){
+  const n=R.stats.n,max=Math.max(1,R.counts[5],R.counts[4],R.counts[3],R.counts[2]);
+  const step=max<=5?1:Math.ceil(max/5),top=Math.ceil(max/step)*step;
+  return {yMax:top,yStep:step,pal:p,sub:true,bars:[5,4,3,2].map(g=>({label:String(g),value:R.counts[g],text:String(R.counts[g]),sub:n?fmt(R.counts[g]/n*100,0)+"%":"",color:p["g"+g]}))};
+}
+function qBars(R,p){
+  const h=S.thr,many=R.perQ.length>10;
+  return {yMax:100,yStep:25,yw:38,pal:p,fs:many?11:12,yFmt:v=>v+"%",bars:R.perQ.map((x,j)=>({label:String(j+1),value:x.pct,text:String(Math.round(x.pct)),color:x.pct>=h.t5?p.g5:x.pct>=h.t4?p.g4:x.pct>=h.t3?p.g3:p.g2}))};
+}
+function paint(cv,build,R){
+  const dpr=Math.min(window.devicePixelRatio||1,3),w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h)return;
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);
+  drawBars(c,w,h,build(R,cssPal()));
+}
+function chartURL(kind,R){
+  const cv=document.createElement("canvas"),w=520,h=280;cv.width=w*2;cv.height=h*2;
+  const c=cv.getContext("2d");c.scale(2,2);
+  const o=(kind==="grades"?gradeBars:qBars)(R,LIGHT);o.bg=LIGHT.bg;drawBars(c,w,h,o);
+  return cv.toDataURL("image/png");
+}
+
+/* ---------- Rendering ---------- */
+const head=(n,title)=>'<h2 class="sh"><span class="n">'+n+'</span>'+esc(title)+'</h2>';
+const chip=(a,v,label,on,cls)=>'<button type="button" class="chip '+(cls||"")+'" data-action="'+a+'" data-v="'+esc(v)+'" aria-pressed="'+(!!on)+'">'+esc(label)+'</button>';
+
+function renderLang(){
+  $("#stLang").innerHTML=head(1,t("sLang"))+'<div class="langs">'+["uz","ru"].map(l=>'<button type="button" class="lang" data-action="lang" data-v="'+l+'" aria-pressed="'+(S.lang===l)+'"><b>'+esc(T[l].langName)+'</b><span>'+T[l].kinds.unit.s+' · '+T[l].kinds.quarter.s+'</span></button>').join("")+'</div>';
+  document.documentElement.lang=S.lang;
+  $("#appName").textContent=t("app");$("#appTag").textContent=t("tag");
+}
+function renderGrade(){
+  let g="";for(let i=4;i<=11;i++)g+='<button type="button" class="grade" data-action="grade" data-v="'+i+'" aria-pressed="'+(S.grade===i)+'">'+i+'</button>';
+  $("#stGrade").innerHTML=head(2,t("sGrade"))+'<div class="grades">'+g+'</div><span class="lbl">'+esc(t("letter"))+'</span><div class="chips">'+(S.lang==="ru"?["А","Б","В","Г","Д"]:["A","B","V","G","D"]).map(l=>chip("letter",l,l,S.letter.trim().toUpperCase()===l,"num")).join("")+'<input id="fLetter" class="field sm" data-field="letter" maxlength="3" autocomplete="off" value="'+esc(S.letter)+'" aria-label="'+esc(t("letter"))+'"></div><label class="lbl" for="fTeacher">'+esc(t("teacher"))+'</label><input id="fTeacher" class="field" style="width:100%" data-field="teacher" autocomplete="off" value="'+esc(S.teacher)+'">';
+}
+function renderSubj(){
+  let body;
+  if(!S.grade)body='<p class="hint">'+esc(t("subjHint"))+'</p>';
+  else{
+    const list=SUBJ.filter(s=>S.grade>=s.from&&S.grade<=s.to);
+    body='<div class="chips">'+list.map(s=>chip("subj",s.id,s[S.lang],S.subj===s.id)).join("")+chip("subj","custom",t("other"),S.subj==="custom")+'</div>';
+    if(S.subj==="custom")body+='<div class="row" style="margin-top:10px"><input id="fCustom" class="field grow" data-field="custom" autocomplete="off" placeholder="'+esc(t("otherPh"))+'" value="'+esc(S.custom)+'"></div>';
+  }
+  $("#stSubj").innerHTML=head(3,t("sSubj"))+body;
+}
+function renderKind(){
+  const cnt=S.kind==="unit"?10:4;let nums="";
+  for(let i=1;i<=cnt;i++)nums+=chip("num",i,S.kind==="unit"?String(i):t("quarterN",{n:i}),S.num===i,S.kind==="unit"?"num":"");
+  $("#stKind").innerHTML=head(4,t("sKind"))+'<div class="seg">'+["unit","quarter"].map(k=>'<button type="button" class="kind" data-action="kind" data-v="'+k+'" aria-pressed="'+(S.kind===k)+'"><b>'+T[S.lang].kinds[k].s+'</b><span>'+esc(T[S.lang].kinds[k].full)+'</span></button>').join("")+'</div><span class="lbl">'+esc(S.kind==="unit"?t("unitNo"):t("quarterNo"))+'</span><div class="chips">'+nums+'</div>';
+}
+function razbStatus(){
+  const s=r2(sum(S.maxes)),ok=Math.abs(s-S.total)<1e-9;
+  return '<span class="'+(ok?"ok":"bad")+'">'+esc(t(ok?"razbOk":"razbBad",{sum:fmt(s,2),total:S.total}))+'</span>';
+}
+function renderCfg(){
+  const qs=[5,8,10,15].map(v=>chip("q",v,String(v),S.q===v,"num")).join("");
+  const ts=[15,20,25,40,50].map(v=>chip("total",v,String(v),S.total===v,"num")).join("");
+  const rz=S.maxes.map((m,j)=>'<label>'+(j+1)+'<input inputmode="decimal" data-razb="'+j+'" value="'+esc(m)+'" aria-label="'+(j+1)+'"></label>').join("");
+  $("#stCfg").innerHTML=head(5,t("sCfg"))+
+   '<span class="lbl" style="margin-top:0">'+esc(t("qCount"))+'</span><div class="chips">'+qs+'</div>'+
+   '<span class="lbl">'+esc(t("totalScore"))+'</span><div class="chips">'+ts+'</div>'+
+   '<span class="lbl">'+esc(t("razb"))+'</span><div class="razb" id="razb">'+rz+'</div>'+
+   '<div class="sumline"><span id="razbSum">'+razbStatus()+'</span><button type="button" class="btn small" data-action="auto">'+esc(t("auto"))+'</button></div>'+
+   '<details><summary>'+esc(t("info"))+'</summary><div class="dbody">'+
+   '<label>'+esc(t("school"))+'<input class="field" data-field="school" autocomplete="off" value="'+esc(S.school)+'"></label>'+
+   '<label>'+esc(t("date"))+'<input class="field" type="date" data-field="date" value="'+esc(S.date)+'"></label>'+
+   '<span class="lbl" style="margin:4px 0 0">'+esc(t("thr"))+'</span>'+
+   '<div class="thr"><label>'+esc(t("g5"))+'<input class="field" inputmode="numeric" data-field="t5" value="'+S.thr.t5+'"></label><label>'+esc(t("g4"))+'<input class="field" inputmode="numeric" data-field="t4" value="'+S.thr.t4+'"></label><label>'+esc(t("g3"))+'<input class="field" inputmode="numeric" data-field="t3" value="'+S.thr.t3+'"></label></div>'+
+   '</div></details>';
+}
+function gradePill(g){return g==null?'<span class="gr none">–</span>':'<span class="gr g'+g+'">'+g+'</span>';}
+function renderStudents(){
+  const el=$("#stStud");
+  if(!S.grade||!hasSubj()){el.innerHTML=head(6,t("sStud"))+'<p class="hint">'+esc(t("selectFirst"))+'</p>';return;}
+  el.innerHTML=head(6,t("sStud"))+
+   '<div class="row"><input id="addName" class="field grow" autocomplete="off" placeholder="'+esc(t("addPh"))+'" enterkeyhint="done"><button type="button" class="btn primary" data-action="add">'+esc(t("add"))+'</button></div>'+
+   '<details><summary>'+esc(t("paste"))+'</summary><div class="dbody"><textarea id="pasteBox" class="field" placeholder="'+esc(t("pastePh"))+'"></textarea><button type="button" class="btn" data-action="paste">'+esc(t("pasteBtn"))+'</button></div></details>'+
+   '<div class="row" style="margin-top:12px"><button type="button" class="btn small" data-action="sample">'+esc(t("sample"))+'</button><button type="button" class="btn small quiet" data-action="clearScores">'+esc(t("clearScores"))+'</button><button type="button" class="btn small quiet" data-action="clearRoster">'+esc(t("clearRoster"))+'</button></div>'+
+   '<div id="tableBox"></div><p class="hint" style="margin-top:10px;font-size:13px">'+esc(t("absentNote"))+'</p>';
+  renderTable();
+}
+function renderTable(){
+  const box=$("#tableBox");if(!box)return;
+  const ros=roster(),sc=scoresOf(),q=S.maxes.length,maxSum=r2(sum(S.maxes));
+  if(!ros.length){box.innerHTML='<div class="empty">'+esc(t("emptyStud"))+'</div>';return;}
+  let h='<div class="tablewrap"><table><thead><tr><th class="name">'+esc(t("colStudent"))+'</th>';
+  h+='<th>'+esc(t("colTotal"))+'</th>';
+  for(let j=0;j<q;j++)h+='<th>'+(j+1)+'</th>';
+  h+='<th>'+esc(t("colPct"))+'</th><th>'+esc(t("colGrade"))+'</th></tr><tr class="maxrow"><th class="name">'+esc(t("colMax"))+'</th><th>'+fmt(maxSum,2)+'</th>';
+  S.maxes.forEach(m=>{h+='<th>'+fmt(m,2)+'</th>';});
+  h+='<th>100</th><th></th></tr></thead><tbody>';
+  ros.forEach((st,i)=>{
+    const raw=sc[st.id]||[];
+    h+='<tr data-sid="'+st.id+'"><td class="name"><span class="idx">'+(i+1)+'</span><input class="nmi" data-nm="'+st.id+'" value="'+esc(st.name)+'" aria-label="'+esc(t("colStudent"))+'"><button type="button" class="x" data-action="del" data-v="'+st.id+'" aria-label="'+esc(t("del"))+'">×</button></td><td><input class="sc tin" inputmode="decimal" enterkeyhint="done" autocomplete="off" data-tot="'+st.id+'" aria-label="'+esc(st.name)+' '+esc(t("colTotal"))+'"></td>';
+    for(let j=0;j<q;j++)h+='<td><input class="sc" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-sid="'+st.id+'" data-j="'+j+'" value="'+esc(raw[j]==null?"":raw[j])+'" aria-label="'+esc(st.name)+' '+(j+1)+'"></td>';
+    h+='<td class="pct"></td><td class="grc"></td></tr>';
+  });
+  box.innerHTML=h+'</tbody></table></div>';
+  ros.forEach(st=>updateRow(st.id));
+}
+function rowResult(sid){
+  const raw=scoresOf()[sid]||[],maxes=S.maxes,att=raw.some(v=>String(v==null?"":v).trim()!=="");
+  if(!att)return null;
+  const total=r2(sum(maxes.map((m,j)=>{const p=parseScore(raw[j],m);return p==null?0:p;})));
+  const ms=sum(maxes),pct=ms>0?total/ms*100:0;
+  return {total:total,pct:pct,grade:gradeOf(pct)};
+}
+function updateRow(sid){
+  const tr=document.querySelector('tr[data-sid="'+sid+'"]');if(!tr)return;
+  const r=rowResult(sid);
+  const ti=tr.querySelector("input.tin");if(ti&&document.activeElement!==ti)ti.value=r?fmt(r.total,2):"";
+  tr.querySelector(".pct").textContent=r?fmt(r.pct,0):"–";
+  tr.querySelector(".grc").innerHTML=gradePill(r?r.grade:null);
+}
+function ctaText(){
+  if(!S.grade||!hasSubj())return t("ctaIdle");
+  return classLabel()+" · "+subjName()+" · "+kindS()+"-"+(S.kind==="unit"?S.num:S.num);
+}
+function renderCta(){
+  $("#cta").innerHTML='<div class="txt"><span>'+esc(t("reportTitle"))+'</span><b>'+esc(ctaText())+'</b></div><button type="button" class="btn primary" data-action="report">'+esc(t("cta"))+'</button>';
+}
+function renderReport(){
+  const R=computeReport(),el=$("#report"),st=R.stats;
+  const title=kindS()+"-"+S.num;
+  const sub=[classLabel()+" "+t("xClassWord"),subjName(),kindFull()+", "+numLabel(),dateText(S.date)].filter(Boolean).join(" · ");
+  let rows="";
+  R.rows.forEach(r=>{rows+='<tr><td class="name" style="position:static;border:0;min-width:0;max-width:none;background:transparent">'+(r.i+1)+'. '+esc(r.st.name)+'</td><td>'+(r.attended?fmt(r.total,2):"–")+'</td><td>'+(r.attended?fmt(r.pct,0):"–")+'</td><td>'+(r.attended?gradePill(r.grade):'<span class="hint" style="font-size:12px">'+esc(t("absent"))+'</span>')+'</td></tr>';});
+  el.innerHTML='<h2>'+esc(t("reportTitle"))+' · '+esc(title)+'</h2><p class="sub">'+esc(sub)+'</p>'+
+   '<div class="stats"><div class="stat"><b>'+st.n+' / '+st.all+'</b><span>'+esc(t("attended"))+'</span></div>'+
+   '<div class="stat"><b>'+fmt(st.avgScore,1)+' / '+fmt(R.maxSum,1)+'</b><span>'+esc(t("avgScore"))+'</span></div>'+
+   '<div class="stat"><b>'+fmt(st.quality,0)+'%</b><span>'+esc(t("quality"))+'</span></div>'+
+   '<div class="stat"><b>'+fmt(st.success,0)+'%</b><span>'+esc(t("success"))+'</span></div></div>'+
+   '<figure><figcaption>'+esc(t("chartGrades"))+'</figcaption><canvas id="cvG" role="img" aria-label="'+esc(t("chartGrades"))+'"></canvas></figure>'+
+   '<figure><figcaption>'+esc(t("chartQ"))+'</figcaption><canvas id="cvQ" role="img" aria-label="'+esc(t("chartQ"))+'"></canvas></figure>'+
+   '<h3>'+esc(t("resultsTitle"))+'</h3><div class="tablewrap"><table><thead><tr><th style="text-align:left;padding-left:8px">'+esc(t("colStudent"))+'</th><th>'+esc(t("colTotal"))+'</th><th>%</th><th>'+esc(t("colGrade"))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<div class="actions"><button type="button" class="btn primary" data-action="excel">'+esc(t("excel"))+'</button><button type="button" class="btn" data-action="copy">'+esc(t("copy"))+'</button></div>';
+  el.hidden=false;
+  drawCharts(R);
+}
+function drawCharts(R){
+  if(!reportOn)return;R=R||computeReport();
+  const g=$("#cvG"),q=$("#cvQ");
+  if(g)paint(g,gradeBars,R);if(q)paint(q,qBars,R);
+}
+const renderAll=()=>{renderImp();renderLang();renderGrade();renderSubj();renderKind();renderCfg();renderStudents();renderCta();if(reportOn)renderReport();};
+let repTimer=null;
+const refreshReportSoon=()=>{if(!reportOn)return;clearTimeout(repTimer);repTimer=setTimeout(renderReport,250);};
+
+/* ---------- Toast ---------- */
+function toast(msg,label,fn){
+  const el=$("#toast");el.innerHTML="<span>"+esc(msg)+"</span>"+(label?'<button type="button" id="toastAct">'+esc(label)+"</button>":"");
+  el.hidden=false;clearTimeout(toastTimer);
+  if(label){$("#toastAct").onclick=()=>{el.hidden=true;fn();};}
+  toastTimer=setTimeout(()=>{el.hidden=true;},label?7000:3500);
+}
+function nudge(id,msg){toast(msg);const e=$("#"+id);e.scrollIntoView({behavior:"smooth",block:"center"});e.classList.remove("flash");void e.offsetWidth;e.classList.add("flash");}
+function snapshot(){undoSnap=JSON.stringify({rosters:S.rosters,assess:S.assess});}
+function undo(){if(!undoSnap)return;const o=JSON.parse(undoSnap);S.rosters=o.rosters;S.assess=o.assess;undoSnap=null;loadA();save();renderStudents();renderCfg();renderCta();refreshReportSoon();}
+
+/* ---------- Roster actions ---------- */
+const newId=()=>"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function addNames(names){
+  const ros=roster(),ms=sum(S.maxes);let n=0,a=null;
+  names.forEach(x=>{
+    x=x.replace(/^\s*\d+\s*[.)\-]*\s*/,"").trim();
+    if(!x)return;
+    let nm=x,score=null;
+    const m=/^(.*[^\s:;,=\-])(?:[\s:;=\-]+|,\s+)(\d+(?:[.,]\d+)?)$/.exec(x);
+    if(m){nm=m[1].trim();score=parseFloat(m[2].replace(",","."));}
+    const id=newId();ros.push({id:id,name:nm});n++;
+    if(score!=null&&isFinite(score)){a=a||ensureA();if(a)a.scores[id]=splitTotal(Math.min(score,ms)).map(String);}
+  });
+  if(n){save();renderTable();renderCta();refreshReportSoon();}
+  return n;
+}
+function loadSample(){
+  const names=S.lang==="ru"?["Каримова Мадина","Рахимов Жасур","Соколова Анна","Ким Алексей","Юсупов Сардор","Абдуллаева Малика","Назаров Бобур","Петрова Елена"]:["Aliyev Azizbek","Karimova Madina","Rahimov Jasur","Tursunova Dilnoza","Yusupov Sardor","Abdullayeva Malika","Nazarov Bobur","Ergasheva Sevara"];
+  const ros=roster(),a=ensureA(),ab=[0.95,0.88,0.74,0.66,0.58,0.47,0.38,0.82];
+  names.forEach((nm,i)=>{
+    const id=newId();ros.push({id:id,name:nm});
+    let seed=(i+3)*7919;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    a.scores[id]=S.maxes.map(m=>{const f=Math.max(0,Math.min(1,ab[i]+(rnd()-.5)*.5));return String(Math.round(m*f));});
+  });
+  save();renderStudents();renderCta();refreshReportSoon();toast(t("sampleAdded"));
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-action]");if(!b)return;
+  const a=b.dataset.action,v=b.dataset.v;
+  if(a==="lang"){S.lang=v;loadA();save();renderAll();}
+  else if(a==="grade"){S.grade=+v;const s=SUBJ.find(x=>x.id===S.subj);if(s&&(S.grade<s.from||S.grade>s.to))S.subj=null;loadA();save();renderAll();}
+  else if(a==="letter"){S.letter=S.letter.trim().toUpperCase()===v?"":v;loadA();save();renderGrade();renderStudents();renderCta();refreshReportSoon();}
+  else if(a==="subj"){S.subj=v;loadA();save();renderSubj();renderCfg();renderStudents();renderCta();refreshReportSoon();}
+  else if(a==="kind"){S.kind=v;if(S.num>(v==="unit"?10:4))S.num=1;loadA();save();renderKind();renderCfg();renderStudents();renderCta();refreshReportSoon();}
+  else if(a==="num"){S.num=+v;loadA();save();renderKind();renderCfg();renderStudents();renderCta();refreshReportSoon();}
+  else if(a==="q"){S.q=+v;S.maxes=distribute(S.total,S.q);syncA();save();renderCfg();renderTable();refreshReportSoon();}
+  else if(a==="total"){S.total=+v;S.maxes=distribute(S.total,S.q);syncA();save();renderCfg();renderTable();refreshReportSoon();}
+  else if(a==="auto"){S.maxes=distribute(S.total,S.q);syncA();save();renderCfg();renderTable();refreshReportSoon();}
+  else if(a==="add"){const i=$("#addName");if(i&&addNames([i.value])){i.value="";i.focus();}}
+  else if(a==="paste"){const p=$("#pasteBox");if(p&&addNames(p.value.split(/\r?\n/)))p.value="";}
+  else if(a==="sample"){loadSample();}
+  else if(a==="clearScores"){snapshot();const x=curA();if(x)x.scores={};save();renderTable();refreshReportSoon();toast(t("deleted"),t("undo"),undo);}
+  else if(a==="clearRoster"){snapshot();S.rosters[cKey()]=[];save();renderTable();renderCta();refreshReportSoon();toast(t("deleted"),t("undo"),undo);}
+  else if(a==="del"){snapshot();const k=cKey();S.rosters[k]=roster().filter(s=>s.id!==v);save();renderTable();refreshReportSoon();toast(t("deleted"),t("undo"),undo);}
+  else if(a==="impPick"){const f=$("#fImport");if(f){f.value="";f.click();}}
+  else if(a==="impUse"){applyImport(+v);}
+  else if(a==="report"){makeReport();}
+  else if(a==="excel"){exportXlsx();}
+  else if(a==="copy"){copyTable();}
+});
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.tot){
+    const sid=el.dataset.tot,ms=sum(S.maxes);let v=el.value.replace(/[^0-9.,]/g,"");
+    const n=parseFloat(v.replace(",","."));
+    if(isFinite(n)&&n>ms)v=String(ms);
+    el.value=v;
+    const a=ensureA();if(!a)return;
+    a.scores[sid]=isFinite(n)?splitTotal(Math.min(n,ms)).map(String):[];
+    const arr=a.scores[sid];
+    document.querySelectorAll('input.sc[data-sid="'+sid+'"]').forEach(inp=>{inp.value=arr[+inp.dataset.j]==null?"":arr[+inp.dataset.j];});
+    save();updateRow(sid);refreshReportSoon();return;
+  }
+  if(el.classList.contains("sc")){
+    const j=+el.dataset.j,max=S.maxes[j];let v=el.value.replace(/[^0-9.,]/g,"");
+    const n=parseFloat(v.replace(",","."));if(isFinite(n)&&n>max)v=String(max);
+    el.value=v;
+    const a=ensureA();if(!a)return;
+    const arr=a.scores[el.dataset.sid]||(a.scores[el.dataset.sid]=[]);while(arr.length<S.maxes.length)arr.push("");
+    arr[j]=v;save();updateRow(el.dataset.sid);refreshReportSoon();return;
+  }
+  if(el.dataset.razb!==undefined){
+    const n=parseFloat(el.value.replace(",","."));S.maxes[+el.dataset.razb]=isFinite(n)&&n>=0?n:0;
+    syncA();save();$("#razbSum").innerHTML=razbStatus();return;
+  }
+  if(el.dataset.nm){const st=roster().find(s=>s.id===el.dataset.nm);if(st){st.name=el.value;save();refreshReportSoon();}return;}
+  const f=el.dataset.field;if(!f)return;
+  if(f==="letter"){S.letter=el.value;loadA();save();renderStudents();renderCta();refreshReportSoon();}
+  else if(f==="custom"){S.custom=el.value;loadA();save();renderStudents();renderCta();refreshReportSoon();}
+  else if(f==="school"||f==="teacher"||f==="date"){S[f]=el.value;save();}
+  else if(f==="t5"||f==="t4"||f==="t3"){const n=parseFloat(el.value);if(isFinite(n)){S.thr[f]=n;save();$$rows();refreshReportSoon();}}
+});
+function $$rows(){roster().forEach(s=>updateRow(s.id));}
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.razb!==undefined){renderTable();refreshReportSoon();}});
+document.addEventListener("keydown",e=>{
+  const el=e.target;
+  if(e.key==="Enter"&&el.id==="addName"){e.preventDefault();const b=document.querySelector('[data-action="add"]');if(b)b.click();}
+  else if(e.key==="Enter"&&el.classList&&el.classList.contains("sc")){
+    e.preventDefault();const all=Array.from(document.querySelectorAll("input.sc")),i=all.indexOf(el);if(all[i+1])all[i+1].focus();
+  }
+});
+
+/* ---------- Report actions ---------- */
+function makeReport(){
+  if(!S.grade){nudge("stGrade",t("needGrade"));return;}
+  if(!hasSubj()){nudge("stSubj",t("needSubj"));return;}
+  if(!S.teacher.trim()){nudge("fTeacher",t("needTeacher"));return;}
+  if(!computeReport().stats.n){nudge("stStud",t("needScores"));return;}
+  reportOn=true;renderReport();
+  $("#report").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function copyTable(){
+  const R=computeReport(),head=["№",t("colStudent")].concat(S.maxes.map((m,j)=>String(j+1)),[t("colTotal"),"%",t("colGrade")]);
+  const lines=[head.join("\t"),["",t("colMax")].concat(S.maxes,[R.maxSum,100,""]).join("\t")];
+  R.rows.forEach(r=>{lines.push([r.i+1,r.st.name].concat(r.attended?r.vals:S.maxes.map(()=>""),[r.attended?r.total:"",r.attended?r2(r.pct):"",r.attended?r.grade:t("absent")]).join("\t"));});
+  try{await navigator.clipboard.writeText(lines.join("\n"));toast(t("copied"));}catch(err){toast(t("copyFail"));}
+}
+const colL=n=>{let s="";while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;};
+const XL_HEX=["4F81BD","C0504D","9BBB59","8064A2","4BACC6","2C4D75","772C2A","5F7530","4D3B62","276A7C","B65708","729ACA","CD7371","AFC97A","9983B5","6FBCD1"];
+async function addNativeChart(buf,R,title,o){
+  if(!window.JSZip)throw new Error("nozip");
+  const zip=await window.JSZip.loadAsync(buf);
+  const q=S.maxes.length,sh=t("xSheet2"),ref=(col,r1,r2)=>"'"+sh+"'!$"+colL(col)+"$"+r1+(r2?":$"+colL(col)+"$"+r2:"");
+  const n=R.rows.length,r1=o.first,r2=o.last,cJ=3+q;
+  const strC=a=>'<c:strCache><c:ptCount val="'+a.length+'"/>'+a.map((v,i)=>'<c:pt idx="'+i+'"><c:v>'+esc(v)+'</c:v></c:pt>').join("")+'</c:strCache>';
+  const numC=a=>'<c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="'+a.length+'"/>'+a.map((v,i)=>v==null?"":'<c:pt idx="'+i+'"><c:v>'+v+'</c:v></c:pt>').join("")+'</c:numCache>';
+  const cat='<c:cat><c:strRef><c:f>'+ref(2,r1,r2)+'</c:f>'+strC(R.rows.map(r=>r.st.name))+'</c:strRef></c:cat>';
+  let sers="";
+  for(let k=0;k<=q;k++){
+    const col=k<q?3+k:cJ,name=k<q?t("xTask",{n:k+1}):t("xJami"),hex=k<q?XL_HEX[k%XL_HEX.length]:"F79646";
+    const vals=R.rows.map(r=>r.attended?(k<q?r.vals[k]:r.total):null);
+    sers+='<c:ser><c:idx val="'+k+'"/><c:order val="'+k+'"/><c:tx><c:strRef><c:f>'+ref(col,1)+'</c:f>'+strC([name])+'</c:strRef></c:tx><c:spPr><a:solidFill><a:srgbClr val="'+hex+'"/></a:solidFill></c:spPr><c:invertIfNegative val="0"/>'+cat+'<c:val><c:numRef><c:f>'+ref(col,r1,r2)+'</c:f>'+numC(vals)+'</c:numRef></c:val></c:ser>';
+  }
+  const rich=(txt,sz)=>'<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="'+sz+'" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="'+sz+'" b="1"/><a:t>'+esc(txt)+'</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>';
+  const chart='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart>'+rich(title,1600)+'<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>'+sers+'<c:gapWidth val="80"/><c:axId val="50010001"/><c:axId val="50010002"/></c:barChart><c:catAx><c:axId val="50010001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>'+(S.teacher.trim()?rich(S.teacher.trim(),1100):"")+'<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="50010002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx><c:valAx><c:axId val="50010002"/><c:scaling><c:orientation val="minMax"/><c:min val="0"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="50010001"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
+  const NS_R="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const drawing='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+(o.ov+1)+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>'+o.cB+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+(o.ov+1+o.rowsSpan)+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="'+NS_R+'" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>';
+  const relsHead='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  zip.file("xl/charts/chart1.xml",chart);
+  zip.file("xl/drawings/drawing1.xml",drawing);
+  zip.file("xl/drawings/_rels/drawing1.xml.rels",relsHead+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/></Relationships>');
+  const relPath="xl/worksheets/_rels/sheet1.xml.rels",drRel='<Relationship Id="rIdDr1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>';
+  const oldRel=zip.file(relPath);
+  if(oldRel){const x=await oldRel.async("string");zip.file(relPath,x.replace("</Relationships>",drRel+"</Relationships>"));}
+  else zip.file(relPath,relsHead+drRel+"</Relationships>");
+  let sx=await zip.file("xl/worksheets/sheet1.xml").async("string");
+  if(!/<worksheet[^>]*xmlns:r=/.test(sx))sx=sx.replace(/<worksheet\s/,'<worksheet xmlns:r="'+NS_R+'" ');
+  sx=sx.replace("</worksheet>",'<drawing r:id="rIdDr1"/></worksheet>');
+  zip.file("xl/worksheets/sheet1.xml",sx);
+  let ct=await zip.file("[Content_Types].xml").async("string");
+  ct=ct.replace("</Types>",'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/><Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/></Types>');
+  zip.file("[Content_Types].xml",ct);
+  return await zip.generateAsync({type:"arraybuffer"});
+}
+async function exportXlsx(){
+  let dl=null;
+  try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;}catch(e){dl=null;}
+  dl=dl||{save:async o=>{const u=URL.createObjectURL(o.data),a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);}};
+  if(!window.ExcelJS){toast(t("excelFail"));return;}
+  try{
+    const R=computeReport(),q=S.maxes.length,cJ=3+q,cP=4+q,cB=5+q;
+    const wb=new ExcelJS.Workbook();wb.creator=t("app");
+    const ws=wb.addWorksheet(t("xSheet2"));
+    ws.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.2,footer:0.2}};
+    ws.getColumn(1).width=5;ws.getColumn(2).width=30;
+    for(let c=3;c<=cB;c++)ws.getColumn(c).width=c===cJ?10:12;
+    const ln={style:"thin",color:{argb:"FF000000"}},bd={top:ln,left:ln,bottom:ln,right:ln};
+    const YEL={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFF00"}};
+    const heads=["№",t("colStudent")].concat(S.maxes.map((m,j)=>t("xTask",{n:j+1})),[t("xJami"),t("xFoiz"),t("xBaho")]);
+    heads.forEach((hd,i)=>{const c=ws.getCell(1,i+1);c.value=hd;c.font={bold:true};c.alignment={horizontal:"center",vertical:"middle",wrapText:true};c.border=bd;});
+    const n=R.rows.length,first=2,last=n+1,mr=last+1,ov=last+2;
+    const jm=colL(cJ),pm=colL(cP),fT=colL(3),lT=colL(2+q),h=S.thr;
+    R.rows.forEach((x,i)=>{
+      const r=first+i;
+      ws.getCell(r,1).value=i+1;ws.getCell(r,2).value=x.st.name;
+      if(x.attended){
+        x.vals.forEach((v,j)=>{ws.getCell(r,3+j).value=v;});
+        ws.getCell(r,cJ).value={formula:"SUM("+fT+r+":"+lT+r+")",result:x.total};
+        ws.getCell(r,cP).value={formula:jm+r+"/"+jm+"$"+mr+"*100",result:x.pct};
+        const pc=pm+r;
+        ws.getCell(r,cB).value={formula:"IF("+pc+">="+h.t5+",5,IF("+pc+">="+h.t4+",4,IF("+pc+">="+h.t3+",3,2)))",result:x.grade};
+      }else{ws.getCell(r,cB).value=t("xAbsent");}
+      for(let c=1;c<=cB;c++){const cell=ws.getCell(r,c);cell.border=bd;if(c!==2)cell.alignment={horizontal:"center"};}
+      ws.getCell(r,cJ).numFmt="0.00";ws.getCell(r,cP).numFmt="0";
+    });
+    ws.getCell(mr,2).value=t("xMaxRow");
+    S.maxes.forEach((m,j)=>{ws.getCell(mr,3+j).value=m;});
+    ws.getCell(mr,cJ).value={formula:"SUM("+fT+mr+":"+lT+mr+")",result:R.maxSum};
+    ws.getCell(mr,cP).value=100;ws.getCell(mr,cJ).numFmt="0.00";
+    for(let c=1;c<=cB;c++){const cell=ws.getCell(mr,c);cell.border=bd;cell.font={bold:true};if(c!==2)cell.alignment={horizontal:"center"};}
+    const lab=ws.getCell(ov,cJ-1),val=ws.getCell(ov,cJ);
+    lab.value=t("xOverall");lab.fill=YEL;lab.font={bold:true};lab.border=bd;
+    val.value={formula:"IFERROR(AVERAGE("+pm+first+":"+pm+last+")/100,0)",result:R.stats.n?sum(R.att.map(r=>r.pct))/R.stats.n/100:0};
+    val.numFmt="0%";val.fill=YEL;val.font={bold:true};val.border=bd;val.alignment={horizontal:"center"};
+    const title=[classLabel(),subjName(),kindS()+"-"+S.num].filter(Boolean).join(" ");
+    const tablePx=Math.round((69+12*q)*7.2),cW=Math.max(tablePx,720),cH=470;
+    const Wpx=Math.max(tablePx,cW),Hpx=(n+3)*20+cH+30;
+    const sP=Math.min(7.6*96/Wpx,10.7*96/Hpx),sL=Math.min(10.9*96/Wpx,7.5*96/Hpx);
+    ws.pageSetup={paperSize:9,orientation:sL>sP?"landscape":"portrait",fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:0.4,right:0.4,top:0.4,bottom:0.4,header:0.2,footer:0.2}};
+    ws.views=[{state:"frozen",xSplit:2,ySplit:1}];
+    let buf=await wb.xlsx.writeBuffer(),chartOk=true;
+    try{buf=await addNativeChart(buf,R,title,{ov:ov,first:first,last:last,cB:cB,rowsSpan:Math.ceil(cH/20)});}catch(e){chartOk=false;}
+    const nm=[kindS()+S.num,classLabel(),subjName()].join("_").replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_+|_+$/g,"");
+    await dl.save({filename:nm+".xlsx",data:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})});
+    toast(t(chartOk?"excelDone":"xlNoChart"));
+  }catch(err){
+    if(err&&err.code==="declined")return;
+    if(err&&(err.code==="unavailable"||err.code==="not_granted"||err.code==="capability_disabled")){toast(t("excelNA"));return;}
+    toast(t("excelFail"));
+  }
+}
+
+/* ---------- Journal import (e-maktab) ---------- */
+let impData=null;
+const normTxt=x=>String(x||"").toLowerCase().replace(/[^a-zа-яё0-9]+/g,"");
+function matchSubj(txt){
+  const n=normTxt(txt);if(!n)return null;
+  let f=SUBJ.find(x=>normTxt(x.uz)===n||normTxt(x.ru)===n);
+  if(!f)f=SUBJ.find(x=>n.indexOf(normTxt(x.ru))>=0||n.indexOf(normTxt(x.uz))>=0);
+  return f?f.id:null;
+}
+function parseJournal(aoa){
+  const cell=(r,c)=>{const v=(aoa[r]||[])[c];return v==null?"":v;};
+  const info={grade:null,letter:"",subj:"",teacher:"",quarter:null};
+  for(let r=0;r<Math.min(aoa.length,15);r++){
+    (aoa[r]||[]).forEach(v=>{
+      if(typeof v!=="string")return;
+      let m;
+      if((m=/^\s*(?:Класс|Sinf)\s*[:：]\s*(.+)$/i.exec(v))){const k=/(\d{1,2})\s*[-–—]?\s*([A-Za-zА-Яа-яЁё])?/.exec(m[1]);if(k){const g=+k[1];if(g>=4&&g<=11)info.grade=g;info.letter=(k[2]||"").toUpperCase();}}
+      else if((m=/^\s*(?:Предмет|Fan)\s*[:：]\s*(.+)$/i.exec(v)))info.subj=m[1].trim();
+      else if((m=/^\s*(?:ФИО учителя|O['’`]?qituvchi[^:：]*)\s*[:：]\s*(.+)$/i.exec(v)))info.teacher=m[1].trim();
+    });
+  }
+  const AS=/^\s*(СОР|СОЧ|BSB|CHSB|БСБ|ЧСБ)(?![A-Za-zА-Яа-яЁё])\s*(\d*)/i;
+  let hr=-1;
+  for(let r=0;r<Math.min(aoa.length,40)&&hr<0;r++){if((aoa[r]||[]).some(v=>typeof v==="string"&&AS.test(v)))hr=r;}
+  const assessments=[];
+  let nameCol=1,first=0;
+  if(hr>=0){
+    (aoa[hr]||[]).forEach((v,c)=>{
+      const m=typeof v==="string"?AS.exec(v):null;if(!m)return;
+      const tag=m[1].toUpperCase(),type=(tag==="СОР"||tag==="BSB"||tag==="БСБ")?"unit":"quarter";
+      const mx=parseFloat(String(cell(hr+1,c)).replace(",","."));
+      assessments.push({col:c,type:type,label:tag,num:m[2]?+m[2]:null,date:String(cell(hr-1,c)||"").trim(),max:isFinite(mx)?mx:0});
+    });
+    for(let r=Math.max(0,hr-1);r<=hr+3;r++){
+      (aoa[r]||[]).forEach((v,c)=>{if(typeof v==="string"&&/Фамилия|Familiya|Ism\b|Ф\.?И\.?О/i.test(v)&&!/учител/i.test(v)){nameCol=c;}});
+    }
+    first=hr+1;
+    for(let r=0;r<=hr+2&&r<aoa.length;r++){
+      (aoa[r]||[]).forEach(v=>{const m=typeof v==="string"?/^\s*(\d)\s*(?:чтв|четв|чет|chorak)/i.exec(v):null;if(m)info.quarter=+m[1];});
+    }
+  }
+  const students=[];
+  for(let r=first;r<aoa.length;r++){
+    const num=cell(r,Math.max(0,nameCol-1)),nm=cell(r,nameCol);
+    if(!(typeof num==="number"||/^\d+$/.test(String(num).trim())))continue;
+    if(typeof nm!=="string"||nm.trim().length<2)continue;
+    const sc={};
+    assessments.forEach(a=>{const v=cell(r,a.col),n=typeof v==="number"?v:parseFloat(String(v).replace(",","."));if(v!==""&&isFinite(n))sc[a.col]=n;});
+    students.push({name:nm.replace(/\s+/g," ").trim(),scores:sc});
+  }
+  return {info:info,assessments:assessments,students:students,pending:false};
+}
+async function handleImportFile(file){
+  if(!window.XLSX){toast(t("impNoLib"));return;}
+  try{
+    const buf=await file.arrayBuffer();
+    const wb=window.XLSX.read(buf,{type:"array"});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const aoa=window.XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true});
+    const d=parseJournal(aoa);
+    if(!d.students.length){toast(t("impNoStud"));return;}
+    impData=d;
+    if(d.assessments.length<=1){applyImport(d.assessments.length?0:-1);}
+    else{d.pending=true;renderImp();toast(t("impPick"));}
+  }catch(e){toast(t("impFail"));}
+}
+function applyImport(ai){
+  const d=impData;if(!d)return;
+  const as=ai>=0?d.assessments[ai]:null,inf=d.info;
+  if(inf.grade){S.grade=inf.grade;S.letter=inf.letter||"";}
+  if(!S.grade){toast(t("impNoClass"));return;}
+  const sj=matchSubj(inf.subj);
+  if(sj)S.subj=sj;else if(inf.subj){S.subj="custom";S.custom=inf.subj;}
+  if(!S.teacher.trim()&&inf.teacher)S.teacher=inf.teacher;
+  if(as){
+    S.kind=as.type;
+    const lim=as.type==="unit"?10:4;
+    let nn=as.type==="quarter"?(inf.quarter||as.num||S.num||1):(as.num||S.num||1);
+    S.num=Math.min(Math.max(1,nn),lim);
+    if(as.max>0)S.total=Math.round(as.max);
+    S.maxes=distribute(S.total,S.q);
+  }
+  const ros=roster(),byName={};
+  ros.forEach(x=>{byName[x.name.toLowerCase()]=x;});
+  let a=null;
+  if(as&&hasSubj()){a=ensureA();a.q=S.q;a.total=S.total;a.maxes=S.maxes.slice();a.scores={};}
+  d.students.forEach(st=>{
+    let r=byName[st.name.toLowerCase()];
+    if(!r){r={id:newId(),name:st.name};ros.push(r);byName[st.name.toLowerCase()]=r;}
+    if(a&&as&&st.scores[as.col]!=null)a.scores[r.id]=splitTotal(st.scores[as.col]).map(String);
+  });
+  d.pending=false;
+  save();renderAll();
+  const el=$("#stStud");if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  toast(t(as?"impDone":"impNone",{n:d.students.length}));
+  refreshReportSoon();
+}
+function renderImp(){
+  const d=impData&&impData.pending?impData:null;
+  let ch="";
+  if(d)ch='<span class="lbl">'+esc(t("impPick"))+'</span><div class="chips">'+d.assessments.map((a,i)=>chip("impUse",i,a.label+(a.date?" · "+a.date:"")+" · "+a.max+" "+t("impBall"),false)).join("")+'</div>';
+  $("#stImp").innerHTML='<h2 class="sh"><span class="n">+</span>'+esc(t("imp"))+'</h2><p class="hint" style="margin:0 0 12px">'+esc(t("impHint"))+'</p><button type="button" class="btn primary" data-action="impPick">'+esc(t("impBtn"))+'</button><input id="fImport" type="file" accept=".xls,.xlsx,.csv" hidden>'+ch;
+}
+document.addEventListener("change",e=>{const el=e.target;if(el&&el.id==="fImport"&&el.files&&el.files[0])handleImportFile(el.files[0]);});
+
+/* ---------- Boot ---------- */
+loadA();
+renderAll();
+window.addEventListener("resize",()=>{drawCharts();});
+try{window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>drawCharts());}catch(e){}
+try{new MutationObserver(()=>drawCharts()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});}catch(e){}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawCharts());
+})();
+</script>
+</body>
+</html>
